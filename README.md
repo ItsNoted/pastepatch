@@ -14,6 +14,7 @@ The idea behind PastePatch came from my own need to quickly edit screenshots whi
 - Crop images immediately; crop is the default tool.
 - Add arrows, rectangles, ellipses, numbered markers, text and freehand annotations.
 - Select, move and delete annotations; double-click selected text to edit it.
+- Pan the entire image with the Hand tool, Space+drag, middle-button drag or Select on an unannotated area. Center view resets the workspace position without changing the exported image.
 - Highlight, blur, pixelate and apply solid black redactions.
 - Undo and redo edits.
 - Copy the edited PNG to your clipboard or save it to your device.
@@ -72,7 +73,9 @@ For Compose, run `git pull --ff-only` followed by `docker compose up -d --build`
 | Ctrl / Cmd + S | Save PNG |
 | Ctrl / Cmd + Z | Undo |
 | Ctrl / Cmd + Shift + Z | Redo |
-| V | Select and move |
+| V | Select and move annotations / pan on empty image areas |
+| G | Hand / pan |
+| Space + drag | Temporary pan |
 | C | Crop |
 | A / R / E | Arrow / rectangle / ellipse |
 | N / T | Number / text |
