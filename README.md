@@ -2,6 +2,8 @@
 
 A self-hosted, clipboard-first screenshot editor for tutorials and documentation. Paste an image, make your changes and copy the edited result without uploading it anywhere.
 
+The idea behind PastePatch came from my own need to quickly edit screenshots while writing tutorials. I wanted to crop images and add annotations without having to open a separate image editor or save temporary files. The same workflow is just as useful for everyday tasks, whether you're sharing a screenshot with someone or marking up an image for reference.
+
 ## Features
 
 - Paste images with Ctrl+V (Cmd+V on macOS), open a local file or drag and drop.
