@@ -4,7 +4,7 @@ A self-hosted, clipboard-first screenshot editor for tutorials and documentation
 
 The idea behind PastePatch came from my own need to quickly edit screenshots while writing tutorials. I wanted to crop images and add annotations without having to open a separate image editor or save temporary files. The same workflow is just as useful for everyday tasks, whether you're sharing a screenshot with someone or marking up an image for reference.
 
-![Illustrated tutorial annotation example](docs/pastepatch-example.svg)
+![Illustrated tutorial annotation example](https://raw.githubusercontent.com/ItsNoted/pastepatch/main/docs/pastepatch-example.svg)
 
 *Illustrated example of numbered steps, highlighting, arrows and redaction in a tutorial image.*
 
