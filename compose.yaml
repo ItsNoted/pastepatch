@@ -1,0 +1,8 @@
+services:
+  pastepatch:
+    build: .
+    image: pastepatch:local
+    container_name: pastepatch
+    ports:
+      - "0.0.0.0:7098:80"
+    restart: unless-stopped
