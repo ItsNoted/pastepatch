@@ -2,7 +2,8 @@
 'use strict';
 const $=id=>document.getElementById(id), cv=$('canvas'), ctx=cv.getContext('2d'), stage=$('stage');
 const specs=[
-['select','Select','V','M5 3l14 10-7 1-3 7z','Click an annotation, then drag to move it.'],
+['select','Select','V','M5 3l14 10-7 1-3 7z','Drag an annotation to move it, or drag the image to pan.'],
+['pan','Hand / pan','G','M8 13V6a2 2 0 0 1 4 0v5m0-2V4a2 2 0 0 1 4 0v7m0-2a2 2 0 0 1 4 0v5a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-3l-4-5a2 2 0 0 1 3-2l2 2','Drag the screenshot or workspace to reposition your view.'],
 ['crop','Crop','C','M6 2v16h16M2 6h16v16','Drag across the area to keep.'],
 ['arrow','Arrow','A','M4 20L20 4M10 4h10v10','Drag from the tail to the arrow tip.'],
 ['rect','Rectangle','R','M4 5h16v14H4z','Drag to outline an area.'],
@@ -18,6 +19,55 @@ const lookup=Object.fromEntries(specs.map(s=>[s[0],s]));
 const MAX_PIXELS=24e6, MAX_HISTORY=35;
 let tool='crop', base=null, objects=[], selected=-1, history=[], future=[], gesture=null, textAction=null, copying=false, loadVersion=0, savingTimer, revision=0, queue=Promise.resolve();
 const notify=s=>$('status').textContent=s;
+const frame=$('frame');
+let panX=0,panY=0,panDrag=null,spaceDown=false;
+function applyPan(){
+ frame.style.transform='translate('+panX+'px,'+panY+'px)';
+ $('centerView').disabled=!base;
+}
+function centerView(){panX=panY=0;applyPan();if(base)notify('View centered')}
+function panCursor(){
+ const active=!!base&&(tool==='pan'||spaceDown);
+ stage.classList.toggle('can-pan',active);
+ stage.classList.toggle('panning',!!panDrag);
+ cv.style.cursor=panDrag?'grabbing':active?'grab':tool==='select'?'move':tool==='text'?'text':'crosshair';
+}
+function clampPan(x,y){
+ const s=stage.getBoundingClientRect(),f=frame.getBoundingClientRect();
+ const left=f.left-panX,top=f.top-panY;
+ const keepX=Math.min(48,f.width,s.width/2),keepY=Math.min(48,f.height,s.height/2);
+ return {x:Math.min(s.right-keepX-left,Math.max(s.left+keepX-left-f.width,x)),y:Math.min(s.bottom-keepY-top,Math.max(s.top+keepY-top-f.height,y))};
+}
+function startPan(e){
+ if(!base||gesture||panDrag)return;
+ const emptySelect=tool==='select'&&(e.target!==cv||hit(point(e))<0);
+ if(!(e.button===1||(e.button===0&&(tool==='pan'||spaceDown||emptySelect))))return;
+ e.preventDefault();e.stopPropagation();cv.focus({preventScroll:true});window.getSelection()?.removeAllRanges();
+ if(emptySelect&&!spaceDown&&e.button===0){selected=-1;refresh()}
+ panDrag={id:e.pointerId,x:e.clientX,y:e.clientY,fromX:panX,fromY:panY};
+ stage.setPointerCapture(e.pointerId);panCursor();
+}
+function updatePan(e){
+ if(!panDrag||panDrag.id!==e.pointerId)return;
+ e.preventDefault();e.stopPropagation();
+ const p=clampPan(panDrag.fromX+e.clientX-panDrag.x,panDrag.fromY+e.clientY-panDrag.y);
+ panX=p.x;panY=p.y;applyPan();
+}
+function endPan(e){
+ if(!panDrag||panDrag.id!==e.pointerId)return;
+ e.stopPropagation();panDrag=null;panCursor();
+ if(stage.hasPointerCapture(e.pointerId))stage.releasePointerCapture(e.pointerId);
+}
+stage.addEventListener('pointerdown',startPan,true);
+stage.addEventListener('pointermove',updatePan,true);
+for(const n of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(n,endPan,true);
+stage.addEventListener('auxclick',e=>{if(e.button===1&&base)e.preventDefault()});
+document.addEventListener('keydown',e=>{
+ if(e.code==='Space'&&base&&!editing(e)&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();spaceDown=true;panCursor()}
+});
+document.addEventListener('keyup',e=>{if(e.code==='Space'){spaceDown=false;panCursor()}});
+window.addEventListener('blur',()=>{spaceDown=false;panCursor()});
+$('centerView').onclick=()=>{centerView();if(base)cv.focus({preventScroll:true})};
 function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 const surface=canvas(1,1);
 function bounds(a,b){return {x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),w:Math.abs(a.x-b.x),h:Math.abs(a.y-b.y)}}
@@ -63,7 +113,7 @@ function refresh(){
  $('empty').hidden=!!base;$('frame').hidden=!base;for(const id of ['copy','save','clear'])$(id).disabled=!base;$('undo').disabled=!history.length;$('redo').disabled=!future.length;
  $('dimensions').textContent=base?base.width+' × '+base.height+' px · '+objects.length+' annotations':'No image';
  const o=objects[selected];$('delete').disabled=!o;$('editText').disabled=o?.type!=='text';$('selectionInfo').textContent=o?lookup[o.type][1]+' selected. Drag to move.':'Choose Select to move an annotation.';
- cv.style.cursor=tool==='select'?'move':tool==='text'?'text':'crosshair';render();
+ applyPan();panCursor();render();
 }
 for(const id of ['width','size','strength'])$(id).oninput=()=>{$(id+'Label').textContent=$(id).value+(id==='strength'?'':' px')};
 function translate(o,dx,dy){const t=clone(o);for(const p of [t.a,t.b,...t.points]){p.x+=dx;p.y+=dy}return t}
@@ -73,7 +123,7 @@ function editText(){if(objects[selected]?.type==='text')openText({index:selected
 $('editText').onclick=editText;
 $('textDialog').addEventListener('close',()=>{const a=textAction;textAction=null;if(!base||!a||$('textDialog').returnValue!=='ok')return;const text=$('textValue').value.trim();if(!text)return;const before=snapshot();if(a.index!==undefined){if(objects[a.index]?.type!=='text')return;objects[a.index].text=text}else{objects.push({...newObject('text',a.point,a.point),text})}commit(before);cv.focus({preventScroll:true});notify('Text updated')});
 cv.addEventListener('pointerdown',e=>{
- if(!base||gesture||e.button!==0)return;cv.focus({preventScroll:true});window.getSelection()?.removeAllRanges();const p=point(e);
+ if(!base||gesture||panDrag||tool==='pan'||e.button!==0)return;cv.focus({preventScroll:true});window.getSelection()?.removeAllRanges();const p=point(e);
  if(tool==='text'){openText({point:p});return}
  if(tool==='number'){const before=snapshot();objects.push(newObject('number',p,p));$('number').value=Math.min(999,(Number($('number').value)||1)+1);commit(before);notify('Marker added');return}
  if(tool==='select'){selected=hit(p);refresh();if(selected<0)return;gesture={type:'move',a:p,before:snapshot(),original:clone(objects[selected]),index:selected};}
@@ -92,7 +142,7 @@ function cancel(){if(!gesture)return;const g=gesture;gesture=null;if(g.type==='m
 cv.addEventListener('pointercancel',cancel);cv.addEventListener('lostpointercapture',cancel);cv.addEventListener('dblclick',()=>{if(tool==='select')editText()});
 function remove(){if(selected<0||gesture)return;const before=snapshot();objects.splice(selected,1);selected=-1;commit(before);notify('Annotation deleted')}
 $('delete').onclick=remove;
-async function load(blob,recovered=null){if(!blob?.type?.startsWith('image/')){notify('Choose a supported image file.');return}const token=++loadVersion;let url;try{url=URL.createObjectURL(blob);const img=new Image();img.src=url;await img.decode();if(token!==loadVersion)return;if(!img.naturalWidth||img.naturalWidth*img.naturalHeight>MAX_PIXELS)throw Error('Image exceeds 24 megapixels');if(!recovered&&base&&!confirm('Replace the current image?'))return;const next=canvas(img.naturalWidth,img.naturalHeight);next.getContext('2d').drawImage(img,0,0);base=next;objects=recovered?.objects||[];history=[];future=[];selected=-1;gesture=null;$('number').value=recovered?.number||1;choose('crop');notify(recovered?'Recovered local session':'Image ready · Crop selected');if(!recovered)schedule()}catch(e){notify('Could not open image: '+e.message)}finally{if(url)URL.revokeObjectURL(url)}}
+async function load(blob,recovered=null){if(!blob?.type?.startsWith('image/')){notify('Choose a supported image file.');return}const token=++loadVersion;let url;try{url=URL.createObjectURL(blob);const img=new Image();img.src=url;await img.decode();if(token!==loadVersion)return;if(!img.naturalWidth||img.naturalWidth*img.naturalHeight>MAX_PIXELS)throw Error('Image exceeds 24 megapixels');if(!recovered&&base&&!confirm('Replace the current image?'))return;const next=canvas(img.naturalWidth,img.naturalHeight);next.getContext('2d').drawImage(img,0,0);base=next;panX=panY=0;objects=recovered?.objects||[];history=[];future=[];selected=-1;gesture=null;$('number').value=recovered?.number||1;choose('crop');notify(recovered?'Recovered local session':'Image ready · Crop selected');if(!recovered)schedule()}catch(e){notify('Could not open image: '+e.message)}finally{if(url)URL.revokeObjectURL(url)}}
 function toBlob(c){return new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('Image export failed')),'image/png'))}
 async function copy(){if(!base||copying||gesture)return;copying=true;try{if(!isSecureContext)throw Error('Use HTTPS or localhost.');if(!navigator.clipboard?.write||!window.ClipboardItem)throw Error('Image clipboard writing is unavailable.');clean();await navigator.clipboard.write([new ClipboardItem({'image/png':toBlob(surface)})]);notify('Edited image copied to clipboard')}catch(e){const msg='Image NOT copied. Your clipboard may still contain the original image. '+e.message+' Use Save PNG instead.';notify(msg);alert(msg)}finally{copying=false}}
 async function save(){if(!base||gesture)return;try{clean();const blob=await toBlob(surface),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='pastepatch-'+new Date().toISOString().replace(/[:.]/g,'-')+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);notify('PNG download requested')}catch(e){notify('Save failed: '+e.message)}}
@@ -108,10 +158,10 @@ function enqueue(fn){queue=queue.catch(()=>{}).then(fn);return queue}
 function schedule(){clearTimeout(savingTimer);const v=++revision;if(!$('recover').checked||!base)return;const state=snapshot();savingTimer=setTimeout(()=>enqueue(async()=>{if(v!==revision||!$('recover').checked)return;const blob=await toBlob(state.base);if(v===revision&&$('recover').checked)await store('put',{blob,objects:state.objects,number:state.number})}).catch(()=>notify('Local recovery could not save')),250)}
 async function forget(){clearTimeout(savingTimer);revision++;try{await enqueue(()=>store('delete'));notify('Local recovery cleared')}catch(e){notify('Could not clear local recovery')}}
 $('forget').onclick=()=>{if(gesture)return;$('recover').checked=false;try{localStorage.setItem('pastepatch-recover','false')}catch{}forget()};
-$('clear').onclick=()=>{if(!base||!confirm('Clear the image and its local recovery?'))return;++loadVersion;base=null;objects=[];history=[];future=[];selected=-1;gesture=null;cv.width=surface.width=1;cv.height=surface.height=1;$('number').value=1;choose('crop');forget()};
+$('clear').onclick=()=>{if(!base||!confirm('Clear the image and its local recovery?'))return;++loadVersion;base=null;panX=panY=0;objects=[];history=[];future=[];selected=-1;gesture=null;cv.width=surface.width=1;cv.height=surface.height=1;$('number').value=1;choose('crop');forget()};
 $('recover').onchange=()=>{try{localStorage.setItem('pastepatch-recover',String($('recover').checked))}catch{}if($('recover').checked)schedule();else forget()};
 $('insecure').hidden=isSecureContext;
-window.addEventListener('resize',()=>{if(base&&!gesture)render()});
+window.addEventListener('resize',()=>{if(base&&!gesture&&!panDrag){centerView();render()}});
 refresh();
 (async()=>{try{$('recover').checked=localStorage.getItem('pastepatch-recover')==='true';if($('recover').checked){const saved=await store('get');if(saved?.blob&&!base&&!loadVersion)await load(saved.blob,saved)}}catch(e){notify('Local recovery unavailable')}})();
 })();
