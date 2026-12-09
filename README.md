@@ -1,5 +1,7 @@
 # PastePatch
 
+[![FOSSFEED Verified Maintainer](https://fossfeed.com/embed/918/badge-maintainer.svg?style=flat)](https://fossfeed.com/p/918)
+
 A self-hosted, clipboard-first screenshot editor for tutorials and documentation. Paste an image, make your changes and copy the edited result without uploading it anywhere.
 
 The idea behind PastePatch came from my own need to quickly edit screenshots while writing tutorials. I wanted to crop images and add annotations without having to open a separate image editor or save temporary files. The same workflow is just as useful for everyday tasks, whether you're sharing a screenshot with someone or marking up an image for reference.
