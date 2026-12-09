@@ -6,9 +6,9 @@ The idea behind PastePatch came from my own need to quickly edit screenshots whi
 
 **[Try the live demo](https://itsnoted.github.io/pastepatch/)** — No installation required.
 
-![PastePatch screenshot](https://raw.githubusercontent.com/ItsNoted/pastepatch/main/docs/pastepatch-screenshot.webp)
+[![PastePatch demo: paste a screenshot, crop it, mark a paused backup with an arrow and numbered callout, then copy the image](docs/pastepatch-walkthrough.webp)](https://itsnoted.github.io/pastepatch/demo/)
 
-*Example workflow: editing a tutorial screenshot inside PastePatch with numbered steps, text annotations, highlighting and blur.*
+[Watch the silent MP4](https://itsnoted.github.io/pastepatch/demo/)
 
 ## Features
 
