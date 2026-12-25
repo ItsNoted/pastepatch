@@ -1,9 +1,9 @@
 # Security status
 
-**Checked:** 2026-12-24 (Eastern)
+**Checked:** 2026-12-25 (Eastern)
 
-**Revision reviewed:** `main@5a44ffca6c6f994571ff8a6e4b6a6cebe4935eac`
+**Revision reviewed:** `main@b77339dbb01938701c7f0cfc06c6d3447a2a9465`
 
-Gitleaks 8.30.1 found zero candidates. Semgrep 1.190.0 scanned 13 files with zero matches and one parser diagnostic. Trivy 0.77.0 (fresh December 24 database) scanned the source tree; no third-party dependency manifest exists. Trivy scanned the upstream nginx:alpine base (72 packages, 19 package/advisory entries with fixes available); official Alpine indexes contain the fixed versions and the existing Dockerfile upgrades packages. No Docker runtime was available to verify an exact rebuilt application image. No new source patch was confirmed.
+Gitleaks 8.30.1 scanned 29 reachable Git commits with zero candidates. Semgrep 1.189.0 (security-audit and secrets rules) scanned 13 files with zero matches and one parser diagnostic; Node 22 syntax validation passed. Trivy 0.77.0 (fresh December 25 database) scanned the source tree, which contains no third-party dependency manifest, and an isolated current-revision runtime build (Alpine 3.24.4, 72 packages, zero vulnerabilities). No new security patch confirmed. GitHub private security alerts were unavailable.
 
 No running instance was changed or deployed.
