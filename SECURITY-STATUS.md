@@ -1,7 +1,7 @@
 # Security status
 
-**Checked:** 2026-12-27 (Eastern)
+**Checked:** 2026-12-28 (Eastern)
 
-**Revision reviewed:** `main@6f321f304c968a44b5c4d0b329df905cd6113051`
+**Revision reviewed:** `main@2cd2a735bb958747dc10a4a1430dab5323e9d73e`
 
-Gitleaks, Semgrep and fresh Trivy source/runtime scans completed. No actionable findings; one existing parser diagnostic, syntax validation passed. No deployment.
+Gitleaks, Semgrep and fresh Trivy source/isolated-runtime scans ran; no actionable findings confirmed. One existing parser diagnostic remains; Node syntax validation passed. No deployment.
